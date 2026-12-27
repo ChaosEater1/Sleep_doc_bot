@@ -1,0 +1,37 @@
+name: Weekly housekeeping
+
+# Sundays: delete Releases older than 30 days (big video files) and send a Telegram summary.
+
+on:
+  schedule:
+    - cron: "41 9 * * 0"    # every Sunday at 09:41 UTC (4:41 AM Eastern)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install tools
+        run: pip install -r requirements.txt numpy
+      - name: Cleanup and summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python tools/weekly.py
+      - name: Save the run log
+        if: always()
+        run: python tools/save_data.py "Bot data (weekly)"

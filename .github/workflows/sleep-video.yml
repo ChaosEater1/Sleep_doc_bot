@@ -1,1 +1,106 @@
+name: Make a sleep video
 
+# Runs every night. On start nights (VIDEO_DAYS in config.py: Mon/Wed/Fri) it STARTS a new
+# 1.5-3 hour video; on other nights it only RESUMES one that was paused (AI down, or out of time).
+# Progress is saved after every step. Nights with nothing to do finish in about a minute.
+
+on:
+  schedule:
+    - cron: "13 3 * * *"    # every night at 03:13 UTC (10:13 PM Eastern, 11:13 PM in summer)
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "Start a new video now even if it's not a start night (yes/no)"
+        required: false
+        default: "no"
+
+permissions:
+  contents: write           # save progress and topic lists, create Releases
+
+concurrency:
+  group: sleep-video        # never two at once: they share the saved progress
+  cancel-in-progress: false
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355     # GitHub's limit is 360; the bot stops itself earlier and saves
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Anything to do tonight?
+        id: check
+        run: |
+          python3 - <<'PY'
+          import json, datetime as dt, os, sys
+          sys.path.insert(0, ".")
+          import config
+          from zoneinfo import ZoneInfo
+          try:
+              busy = json.load(open("data/doc_progress.json")).get("mode") == "sleep"
+          except Exception:
+              busy = False
+          today = dt.datetime.now(ZoneInfo("America/New_York")).strftime("%A")
+          go = busy or today in config.VIDEO_DAYS or "${{ github.event_name }}" == "workflow_dispatch"
+          print("paused video to resume" if busy else f"{today}: {'start night' if go else 'nothing to do'}")
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"go={'true' if go else 'false'}\n")
+          PY
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.go == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install tools
+        if: steps.check.outputs.go == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt numpy
+          if grep -qE '^TTS_PROVIDER = "kokoro"' config.py; then
+            sudo apt-get install -y -qq espeak-ng
+            pip install torch --index-url https://download.pytorch.org/whl/cpu
+            pip install -r requirements-kokoro.txt
+          fi
+
+      - name: Keep the Kokoro voice model between runs
+        if: steps.check.outputs.go == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: kokoro-model-v1
+
+      - name: Make (or resume) the video
+        if: steps.check.outputs.go == 'true'
+        id: make
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          START: ${{ github.event.inputs.start }}
+        run: |
+          if [ "$START" = "yes" ]; then python main_sleep.py --start; else python main_sleep.py; fi
+
+      - name: Publish as a GitHub Release (download it from here on any device)
+        if: steps.make.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.make.outputs.title }}
+          DIR: ${{ steps.make.outputs.dir }}
+        run: |
+          FILES="$DIR/video.mp4 $DIR/thumbnail.jpg $DIR/subtitles.srt $DIR/video.json $DIR/credits.md"
+          FILES="$FILES $DIR/pinned_comment.txt $DIR/ad_breaks.txt"
+          for f in "$DIR"/thumbnail_b.jpg "$DIR"/clip*.mp4 "$DIR"/clip*_cover.jpg "$DIR"/clip*_copy.txt "$DIR"/podcast.mp3 "$DIR"/promo.jpg "$DIR"/promo_copy.txt; do [ -f "$f" ] && FILES="$FILES $f"; done
+          gh release create "${{ steps.make.outputs.tag }}" $FILES \
+            --title "$TITLE" --notes-file "$DIR/release_notes.md"
+
+      - name: Note a crash in the run log (for the weekly summary)
+        if: failure() && steps.check.outputs.go == 'true'
+        run: python tools/log_run.py sleep-video failed "the run stopped with an error (see the Actions log)"
+
+      - name: Save progress and topic lists (merges safely with other jobs)
+        if: always() && steps.check.outputs.go == 'true'
+        run: python tools/save_data.py "Bot data (sleep video run)" --owner-progress
