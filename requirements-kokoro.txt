@@ -1,0 +1,4 @@
+# Only needed when TTS_PROVIDER = "kokoro" (the workflows install these automatically).
+# Install the CPU version of torch first:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+kokoro>=0.9
+soundfile

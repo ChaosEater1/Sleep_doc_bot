@@ -1,0 +1,8 @@
+Put background music files (.mp3 or .m4a) in this folder.
+Each video gets random tracks mixed quietly under the voice; long documentaries chain
+several tracks with smooth crossfades so nothing loops.
+
+Where to get them (free, no credit needed in the description):
+YouTube Studio > Audio Library > filter "Attribution not required".
+Good genres/moods: Cinematic, Ambient, Classical; moods Dark, Dramatic, Calm.
+Avoid tracks with vocals: they fight the narration.

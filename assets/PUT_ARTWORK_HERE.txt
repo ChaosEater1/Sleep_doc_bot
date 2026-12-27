@@ -1,0 +1,3 @@
+Lights Out Observatory assets are included in assets/brand/ and applied automatically when
+TOPIC = "space" and OBSERVATORY_BRANDING = True. Legacy visual paths can use optional end_screen.png.
+See brand/BRAND_GUIDE.md and brand/CHANNEL_COPY.md for use and posting instructions.
