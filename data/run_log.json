@@ -62,6 +62,13 @@
    "outcome": "paused",
    "title": "",
    "reason": "a website didn't respond (HTTPError); trying again next run"
+  },
+  {
+   "time": "2026-12-28T23:08:37Z",
+   "job": "sleep-video",
+   "outcome": "paused",
+   "title": "The Moon: A Quiet Journey Across the Grey Plains",
+   "reason": "written; not enough time left to render"
   }
  ]
 }
