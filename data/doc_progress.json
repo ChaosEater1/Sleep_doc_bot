@@ -1,7 +1,7 @@
 {
  "mode": "sleep",
  "started": "2026-12-27 21:37",
- "runs": 1,
+ "runs": 2,
  "series": {
   "name": "The Long Way Out",
   "about": "a slow journey outward from Earth, one stop each episode, all the way to the edge of the observable universe",
@@ -22,5 +22,7 @@
   },
   "prev": null,
   "next": "The Near-Earth Asteroids"
- }
+ },
+ "tried": [],
+ "skipped": []
 }
