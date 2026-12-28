@@ -104,8 +104,8 @@ TARGET_MINUTES = 120             # 90-180 recommended; the video comes out close
 WORDS_PER_MINUTE = 118           # matches the slow voice speed below (used to size the script)
 SEGMENTS_MIN = 8                 # each video is a compilation of segments on one theme
 SEGMENTS_MAX = 12
-SEGMENT_MIN_SOURCES = 6          # per segment: same standards as the history channel's Shorts
-SEGMENT_MIN_INDEPENDENT = 3
+SEGMENT_MIN_SOURCES = 5          # per segment; all Wikipedia articles together count as ONE
+SEGMENT_MIN_INDEPENDENT = 4      # sources that are not Wikipedia
 RECHECKS = 2                     # times the fact-checker re-checks its own fixes before a segment is dropped
 MAX_THEME_ATTEMPTS = 4
 

@@ -67,9 +67,36 @@ def _extlinks(lang, title):
     return [l["*"] for l in page.get("extlinks", [])]
 
 
+# Cited websites are read strongest first: research, space agencies, universities, museums, archives and
+# government; then established newspapers and magazines; then everything else.
+STRONG = re.compile(r"(^|\.)(nasa\.gov|esa\.int|eso\.org|noirlab\.edu|stsci\.edu|jaxa\.jp|cnes\.fr|dlr\.de|"
+                    r"caltech\.edu|harvard\.edu|si\.edu|loc\.gov|archives\.gov|nationalarchives\.gov\.uk|"
+                    r"britishmuseum\.org|metmuseum\.org|rmg\.co\.uk|doi\.org|arxiv\.org|jstor\.org|nature\.com|"
+                    r"science\.org|sciencedirect\.com|springer\.com|link\.springer\.com|wiley\.com|"
+                    r"cambridge\.org|oup\.com|tandfonline\.com|iop\.org|aanda\.org|aas\.org|pnas\.org|"
+                    r"ncbi\.nlm\.nih\.gov|europeana\.eu|bl\.uk|gallica\.bnf\.fr|unesco\.org)$|"
+                    r"\.(edu|gov|mil|museum)$|\.(ac|edu|gov|gouv)\.[a-z]{2}$|(^|\.)(museum|archive|archiv|"
+                    r"musee|museo)[a-z.-]*\.", re.I)
+PRESS = re.compile(r"(^|\.)(bbc\.co\.uk|bbc\.com|reuters\.com|apnews\.com|nytimes\.com|theguardian\.com|"
+                   r"washingtonpost\.com|nationalgeographic\.com|smithsonianmag\.com|scientificamerican\.com|"
+                   r"newscientist\.com|britannica\.com|history\.com|economist\.com|ft\.com|lemonde\.fr|"
+                   r"spiegel\.de|time\.com|theatlantic\.com|npr\.org|pbs\.org|skyandtelescope\.org|"
+                   r"astronomy\.com|space\.com|planetary\.org)$", re.I)
+
+
+def tier(url):
+    dom = urlparse(url).netloc.lower().replace("www.", "")
+    return 0 if STRONG.search(dom) else 1 if PRESS.search(dom) else 2
+
+
+TIER_LABEL = {0: "research, agency, university, museum or archive", 1: "established newspaper or magazine",
+              2: "independent website"}
+
+
 def cited_pages(links, keys, seen_domains, want, label, max_tries=30):
-    """Fetch readable, on-topic pages from a list of cited links (one per website)."""
+    """Fetch readable, on-topic pages from a list of cited links (one per website), strongest first."""
     out, tries = [], 0
+    links = sorted(links, key=tier)  # stable: keeps the article's order within each group
     for url in links:
         if len(out) >= want or tries >= max_tries:
             break
@@ -89,7 +116,8 @@ def cited_pages(links, keys, seen_domains, want, label, max_tries=30):
         if len(text) < 1000 or not _relevant(text, keys):
             continue
         seen_domains.add(dom)
-        out.append({"name": f"{name} ({dom})", "url": url, "text": text[:5000], "kind": label})
+        kind = TIER_LABEL[tier(url)] if label == "independent website" else label
+        out.append({"name": f"{name} ({dom})", "url": url, "text": text[:5000], "kind": kind})
     return out
 
 
@@ -139,7 +167,9 @@ def scholarly(title, want=3):
 
 
 def gather(article):
-    """Returns a list of sources. [1] is always the English Wikipedia article."""
+    """Returns a list of sources, strongest first: scholarly papers, then research/agency/university/museum
+    websites, newspapers, other websites, and Wikipedia (all languages) last. Wikipedia is where the
+    search starts, not the best source."""
     keys = _keywords(article["title"])
     sources = [{"name": f"Wikipedia: {article['title']}", "url": article["url"],
                 "text": article["text"], "kind": "Wikipedia (English)"}]
@@ -170,6 +200,8 @@ def gather(article):
     for s in sources:
         s.pop("_lang", None)
         s.pop("_title", None)
+    rank = {"scholarly paper (abstract)": 0, TIER_LABEL[0]: 1, TIER_LABEL[1]: 2, TIER_LABEL[2]: 3}
+    sources.sort(key=lambda s: rank.get(s["kind"], 4 if s["kind"].startswith("Wikipedia") else 3))
     return sources
 
 
@@ -177,8 +209,15 @@ def independent_count(sources):
     return sum(1 for s in sources if not s["kind"].startswith("Wikipedia"))
 
 
+def counted(sources):
+    """Sources as they count for the minimums: every Wikipedia article (any language) together counts as
+    ONE, because they often copy each other."""
+    ind = independent_count(sources)
+    return ind + (1 if len(sources) > ind else 0)
+
+
 def enough(sources, min_total, min_independent):
-    return len(sources) >= min_total and independent_count(sources) >= min_independent
+    return counted(sources) >= min_total and independent_count(sources) >= min_independent
 
 
 def summary(sources):
@@ -189,13 +228,15 @@ def summary(sources):
 
 
 def as_prompt(sources, budget=60000):
-    """Numbered sources for a prompt, trimmed to about `budget` characters in total so Gemini
-    answers quickly. Wikipedia (English) keeps the largest share; the rest split what's left."""
+    """Numbered sources for a prompt, trimmed to about `budget` characters in total so Gemini answers
+    quickly. Every source gets an equal share (short sources pass their unused share on), so Wikipedia
+    doesn't drown out the others."""
     if not sources:
         return ""
-    first = sources[0]["text"][: int(budget * 0.3)]
-    rest = sources[1:]
-    each = int((budget - len(first)) / max(1, len(rest)))
-    texts = [first] + [s["text"][:each] for s in rest]
+    share, left, n = {}, budget, len(sources)
+    for i in sorted(range(n), key=lambda i: len(sources[i]["text"])):
+        share[i] = min(len(sources[i]["text"]), left // max(1, n - len(share)))
+        left -= share[i]
+    texts = [s["text"][:share[i]] for i, s in enumerate(sources)]
     return "\n\n".join(f"=== SOURCE [{i + 1}] {s['name']} — type: {s['kind']} ===\n{t}"
                        for i, (s, t) in enumerate(zip(sources, texts)))

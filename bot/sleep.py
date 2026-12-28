@@ -290,13 +290,15 @@ def _make(used_themes, state, save, ai):
                     raise llm.AIUnavailable(f"couldn't reach any of the sources cited by '{seg['wiki']}' "
                                             "(network problem?)")
                 if not sources.enough(srcs, config.SEGMENT_MIN_SOURCES, config.SEGMENT_MIN_INDEPENDENT):
-                    print(f"       - {seg['wiki']}: only {len(srcs)} sources, segment dropped")
+                    print(f"       - {seg['wiki']}: only {sources.counted(srcs)} sources, "
+                          f"{sources.independent_count(srcs)} not Wikipedia; segment dropped")
                     seg["status"] = "dropped"
-                    seg["why"] = f"only {len(srcs)} readable sources ({sources.independent_count(srcs)} independent)"
+                    seg["why"] = (f"only {sources.counted(srcs)} sources (all Wikipedias counted as one), "
+                                 f"{sources.independent_count(srcs)} not Wikipedia")
                     _activate_spare(segs)
                     save(st)
                     continue
-                seg["src_text"] = sources.as_prompt(srcs, budget=45000)
+                seg["src_text"] = sources.as_prompt(srcs, budget=60000)
                 seg["sources"] = [{"n": k + 1, "name": x["name"], "url": x["url"], "kind": x["kind"]}
                                   for k, x in enumerate(srcs)]
                 seg["source_mix"] = sources.summary(srcs)
