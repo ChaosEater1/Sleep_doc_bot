@@ -1,0 +1,26 @@
+{
+ "mode": "sleep",
+ "started": "2026-12-27 21:37",
+ "runs": 1,
+ "series": {
+  "name": "The Long Way Out",
+  "about": "a slow journey outward from Earth, one stop each episode, all the way to the edge of the observable universe",
+  "index": 0,
+  "part": 1,
+  "total": 29,
+  "stop": {
+   "name": "The Moon",
+   "articles": [
+    "Moon",
+    "Geology of the Moon",
+    "Far side of the Moon",
+    "Lunar mare",
+    "Apollo program",
+    "Exploration of the Moon",
+    "Lunar craters"
+   ]
+  },
+  "prev": null,
+  "next": "The Near-Earth Asteroids"
+ }
+}

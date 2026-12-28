@@ -13,6 +13,13 @@
    "outcome": "made",
    "title": "",
    "reason": ""
+  },
+  {
+   "time": "2026-12-28T02:37:14Z",
+   "job": "sleep-video",
+   "outcome": "failed",
+   "title": "",
+   "reason": "the run stopped with an error (see the Actions log)"
   }
  ]
 }
