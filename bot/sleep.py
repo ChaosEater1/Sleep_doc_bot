@@ -248,7 +248,7 @@ def make(used_themes, state, save, ai="gemini"):
         return _make(used_themes, state, save, ai)
     except requests.exceptions.RequestException as e:  # Wikipedia or another site didn't answer: not the topic's fault
         save(state)
-        raise llm.AIUnavailable(f"a website didn't respond ({type(e).__name__}); trying again next run") from e
+        raise llm.AIUnavailable(f"a website didn't respond ({str(e)[:120] or type(e).__name__}); trying again next run") from e
 
 
 def _make(used_themes, state, save, ai):
