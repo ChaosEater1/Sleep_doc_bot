@@ -330,14 +330,14 @@ def _star_stretch(img, frames, fade_in, fade_out, workdir, i, base):
     return out
 
 
-def mix_audio(narration, total, workdir, out_audio):
+def mix_audio(narration, total, workdir, out_audio, music="auto"):
     """Narration + quiet music bed + the soft background layer (space hum or rain), all faded out at the end.
     Returns (path, credit line or "")."""
     inputs = ["-i", narration]
     mix = [f"[0:a]aresample=44100,loudnorm=I={config.VOICE_LOUDNESS}:TP=-2:LRA=9,"
            "aresample=44100,aformat=channel_layouts=stereo[v]"]
     labels = ["[v]"]
-    bed = render.music_bed(total, workdir)
+    bed = render.music_bed(total, workdir, music)
     k = 1
     if bed:
         inputs += ["-stream_loop", "-1", "-i", bed]

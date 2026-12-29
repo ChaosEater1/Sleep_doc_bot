@@ -169,6 +169,12 @@ AD_BREAK_PAUSE_SECONDS = 5
 # Also make an MP3 with chapter markers for Spotify / Apple Podcasts.
 PODCAST_MP3 = True
 PODCAST_BITRATE = "96k"
+# Music outside YouTube (the podcast MP3 and the TikTok / Reels / Shorts clips). Music from YouTube's Audio
+# Library may only be cleared for YouTube, so by default your /music tracks go into the YouTube video only:
+#   "none"          - podcast and clips get no music (the podcast keeps the quiet space hum)
+#   "public_domain" - podcast and clips use public-domain / CC0 recordings from Wikimedia Commons (free anywhere)
+#   "same"          - use your /music tracks there too (only if every track's licence allows it)
+MUSIC_OUTSIDE_YOUTUBE = "none"
 MUSIC_FALLBACK_COMMONS = True    # if /music is empty, use public-domain calm classical recordings
 MUSIC_FALLBACK_QUERIES = ["Gymnopedie Satie", "Gnossienne Satie", "Clair de lune Debussy", "Chopin nocturne",
                           "Musopen nocturne", "Debussy reverie", "Satie piano", "Musopen lullaby"]

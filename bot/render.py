@@ -200,13 +200,18 @@ def commons_music(workdir, total):
     return got
 
 
-def music_bed(total, workdir):
-    """Background music long enough for the video: random tracks from /music, joined with
-    4-second crossfades, so a 10-minute documentary doesn't loop one tune over and over."""
-    tracks = local_music()
+def music_bed(total, workdir, source="auto"):
+    """Background music long enough for the video: random tracks joined with 4-second crossfades, so a long
+    video doesn't loop one tune over and over.
+    source: "auto" = /music (or public-domain recordings if it's empty), "public_domain" = only public-domain /
+    CC0 recordings from Wikimedia Commons, "none" = no music."""
+    if source == "none":
+        print("     music: none here (MUSIC_OUTSIDE_YOUTUBE)")
+        return None
+    tracks = local_music() if source == "auto" else []
     if tracks:
         print(f"     music: {len(tracks)} track(s) in the music folder")
-    elif config.MUSIC_FALLBACK_COMMONS:
+    elif config.MUSIC_FALLBACK_COMMONS or source == "public_domain":
         tracks = commons_music(workdir, total)
     if not tracks:
         print("  ! NO MUSIC: no tracks in the music folder and none could be fetched; video has voice only")
@@ -246,7 +251,8 @@ def music_bed(total, workdir):
     return out
 
 
-def render(image_paths, durations, words, narration, workdir, out_path, size=SHORT, burn_captions=True, overlays=None):
+def render(image_paths, durations, words, narration, workdir, out_path, size=SHORT, burn_captions=True, overlays=None,
+           music="auto"):
     """overlays: optional list (one per picture) of transparent PNGs laid over that picture without zooming."""
     W, H = size
     total = sum(durations)
@@ -287,7 +293,7 @@ def render(image_paths, durations, words, narration, workdir, out_path, size=SHO
 
     inputs += ["-i", os.path.basename(narration)]
     k = nxt  # audio inputs come after the pictures and overlays
-    bed = music_bed(total, workdir)
+    bed = music_bed(total, workdir, music)
     if bed:
         inputs += ["-stream_loop", "-1", "-i", os.path.basename(bed)]
         fade = f"afade=t=out:st={max(0, total - 1.5):.2f}:d=1.5"

@@ -34,7 +34,14 @@ def credit(src):
 
 
 def space_hum(workdir):
-    """Returns (path, source) or (None, None) if no recording could be fetched."""
+    """Returns (path, source) or (None, None) if no recording could be fetched. Made once per video:
+    a second call (the podcast's own mix) reuses the same hum."""
+    import json
+    import os
+    cached = f"{workdir}/space_hum.json"
+    if os.path.exists(cached) and os.path.exists(f"{workdir}/space_hum.wav"):
+        with open(cached) as f:
+            return f"{workdir}/space_hum.wav", json.load(f)
     order = SOURCES[:]
     random.shuffle(order)
     for src in order:
@@ -53,6 +60,8 @@ def space_hum(workdir):
                                         "default=nw=1:nk=1", out], capture_output=True, text=True).stdout or 0)
             if dur > 120:
                 print(f"     space hum: {src['what']}, from {start // 60} min ({dur / 60:.0f} min after slowing)")
+                with open(cached, "w") as f:
+                    json.dump(src, f)
                 return out, src
         except Exception as e:
             print(f"  ! space hum source failed ({src['url']}): {e}")

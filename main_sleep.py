@@ -300,7 +300,11 @@ def produce(plan, outdir, title, part_label, ser=None):
     podcast = None
     if config.PODCAST_MP3:
         print("     podcast MP3 with chapters…")
-        podcast = longrender.podcast_mp3(aud, chapters, title, os.path.join(outdir, "podcast.mp3"))
+        pod_audio = aud
+        if config.MUSIC_OUTSIDE_YOUTUBE != "same":  # your /music tracks may only be cleared for YouTube
+            pod_audio, _ = longrender.mix_audio(narration, total, work, f"{work}/audio_podcast.m4a",
+                                                music=config.MUSIC_OUTSIDE_YOUTUBE)
+        podcast = longrender.podcast_mp3(pod_audio, chapters, title, os.path.join(outdir, "podcast.mp3"))
 
     # 5. thumbnail from the first segment's picture (ungraded copy)
     orig = sorted(glob.glob(f"{work}/s*_original.*"))
@@ -391,7 +395,8 @@ def make_clips(segs, seg_pics, outdir, picks, pic_credits=None, series_name=None
             end = images.END_SCREEN_IMAGE
             imgs.append(images._end_screen(f"{cw}/end.jpg", render.SHORT) if os.path.exists(end) else imgs[-1])
         path = os.path.join(outdir, f"clip{n}.mp4")
-        render.render(imgs, durs, wds, narr, cw, path, size=render.SHORT, burn_captions=True, overlays=overlays)
+        render.render(imgs, durs, wds, narr, cw, path, size=render.SHORT, burn_captions=True, overlays=overlays,
+                      music="auto" if config.MUSIC_OUTSIDE_YOUTUBE == "same" else config.MUSIC_OUTSIDE_YOUTUBE)
         cover = os.path.join(outdir, f"clip{n}_cover.jpg")
         out.append({"path": path, "title": s["result"]["title"], "seconds": round(sum(durs)),
                     "cover": cover if os.path.exists(cover) else None})
