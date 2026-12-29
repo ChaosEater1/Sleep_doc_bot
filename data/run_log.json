@@ -69,6 +69,13 @@
    "outcome": "paused",
    "title": "The Moon: A Quiet Journey Across the Grey Plains",
    "reason": "written; not enough time left to render"
+  },
+  {
+   "time": "2026-12-29T06:24:09Z",
+   "job": "sleep-video",
+   "outcome": "made",
+   "title": "The Moon: A Quiet Journey Across the Grey Plains | Space Documentary for Sleep | Part 1",
+   "reason": "0.8 h, night 4"
   }
  ]
 }
