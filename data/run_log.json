@@ -76,6 +76,13 @@
    "outcome": "made",
    "title": "The Moon: A Quiet Journey Across the Grey Plains | Space Documentary for Sleep | Part 1",
    "reason": "0.8 h, night 4"
+  },
+  {
+   "time": "2026-12-30T14:33:15Z",
+   "job": "sleep-video",
+   "outcome": "paused",
+   "title": "The Near-Earth Asteroids: Silent Stones in Sunlight",
+   "reason": "written; not enough time left to render"
   }
  ]
 }
