@@ -3,13 +3,19 @@
  "current": "The Long Way Out",
  "series": {
   "The Long Way Out": {
-   "next": 1,
+   "next": 2,
    "made": [
     {
      "part": 1,
      "stop": "The Moon",
      "title": "The Moon: A Quiet Journey Across the Grey Plains | Space Documentary for Sleep | Part 1",
      "date": "2026-12-29"
+    },
+    {
+     "part": 2,
+     "stop": "The Near-Earth Asteroids",
+     "title": "The Near-Earth Asteroids: Silent Stones in Sunlight | Space Documentary for Sleep | Part 2",
+     "date": "2026-12-31"
     }
    ],
    "skipped": []
