@@ -60,7 +60,7 @@ jobs:
           pip install -r requirements.txt numpy
           if grep -qE '^TTS_PROVIDER = "kokoro"' config.py; then
             sudo apt-get install -y -qq espeak-ng
-            pip install torch --index-url https://download.pytorch.org/whl/cpu
+            pip install "torch==2.8.0" --index-url https://download.pytorch.org/whl/cpu
             pip install -r requirements-kokoro.txt
           fi
 
