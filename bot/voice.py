@@ -36,8 +36,9 @@ async def _edge_tts(text, path):
 _kokoro = {}
 
 
-def _kokoro_tts(text, path, voice=None, speed=None):
-    """Kokoro-82M: open-source voice model. Gives word timings for the captions."""
+def _kokoro_tts(text, path, voice=None, speed=None, pitch=None):
+    """Kokoro-82M: open-source voice model. Gives word timings for the captions.
+    pitch: semitones (e.g. -1.5 = a little deeper), applied afterwards without changing the speed."""
     import numpy as np
     import soundfile as sf
     from kokoro import KPipeline
@@ -60,7 +61,12 @@ def _kokoro_tts(text, path, voice=None, speed=None):
         offset += len(audio) / 24000
     wav = path.rsplit(".", 1)[0] + "_k.wav"
     sf.write(wav, np.concatenate(chunks) if chunks else np.zeros(2400, dtype="float32"), 24000)
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libmp3lame", "-q:a", "2", path],
+    st = getattr(config, "KOKORO_PITCH", 0) if pitch is None else pitch
+    af = []
+    if st:
+        f = 2 ** (st / 12)  # lower the pitch, then restore the original speed (word timings stay right)
+        af = ["-af", f"asetrate={24000 * f:.1f},aresample=24000,atempo={1 / f:.5f}"]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, *af, "-c:a", "libmp3lame", "-q:a", "2", path],
                    check=True)
     return words
 
