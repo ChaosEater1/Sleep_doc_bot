@@ -125,9 +125,9 @@ RENDER_NEEDS_MINUTES = 150       # don't start the final render with less time l
 
 # ---- Voice ----
 TTS_PROVIDER = "kokoro"          # "kokoro" (free, runs on GitHub) or "edge" (Microsoft)
-KOKORO_VOICE = "af_heart"        # run "Voice samples" to hear the soft voices and pick one
-KOKORO_SPEED = 0.86              # below 1.0 = slower, calmer
-KOKORO_PITCH = 0                 # semitones: -1 or -2 makes the voice a little deeper (0 = unchanged)
+KOKORO_VOICE = "bm_george"       # older British storyteller (sample K01); run "Voice samples" to hear others
+KOKORO_SPEED = 0.88              # below 1.0 = slower, calmer
+KOKORO_PITCH = -1.0              # semitones: -1 or -2 makes the voice a little deeper (0 = unchanged)
 VOICE = "en-GB-SoniaNeural"      # Microsoft fallback voice
 VOICE_RATE = "-12%"
 VOICE_PITCH = "-2Hz"
