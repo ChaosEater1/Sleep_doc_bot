@@ -90,6 +90,13 @@
    "outcome": "made",
    "title": "The Near-Earth Asteroids: Silent Stones in Sunlight | Space Documentary for Sleep | Part 2",
    "reason": "1.0 h, night 2"
+  },
+  {
+   "time": "2027-01-01T14:17:38Z",
+   "job": "sleep-video",
+   "outcome": "paused",
+   "title": "Mars: Quiet Deserts and Ancient Riverbeds",
+   "reason": "written; not enough time left to render"
   }
  ]
 }
