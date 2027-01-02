@@ -97,6 +97,13 @@
    "outcome": "paused",
    "title": "Mars: Quiet Deserts and Ancient Riverbeds",
    "reason": "written; not enough time left to render"
+  },
+  {
+   "time": "2027-01-02T11:13:11Z",
+   "job": "sleep-video",
+   "outcome": "made",
+   "title": "Mars: Quiet Deserts and Ancient Riverbeds | Space Documentary for Sleep | The Long Way Out, Part 3",
+   "reason": "1.3 h, night 2"
   }
  ]
 }

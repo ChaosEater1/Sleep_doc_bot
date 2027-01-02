@@ -3,7 +3,7 @@
  "current": "The Long Way Out",
  "series": {
   "The Long Way Out": {
-   "next": 2,
+   "next": 3,
    "made": [
     {
      "part": 1,
@@ -16,6 +16,12 @@
      "stop": "The Near-Earth Asteroids",
      "title": "The Near-Earth Asteroids: Silent Stones in Sunlight | Space Documentary for Sleep | Part 2",
      "date": "2026-12-31"
+    },
+    {
+     "part": 3,
+     "stop": "Mars",
+     "title": "Mars: Quiet Deserts and Ancient Riverbeds | Space Documentary for Sleep | The Long Way Out, Part 3",
+     "date": "2027-01-02"
     }
    ],
    "skipped": []
