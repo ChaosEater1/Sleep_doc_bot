@@ -210,3 +210,13 @@ OUTRO_LINE = CLIP_OUTRO_LINE
 NEXT_PART_LINE = ""
 SHORTS_AI_FIRST = "gemini"
 SHORTS_OUTRO_ARTWORK = True
+
+# ---- More picture sources ----
+# Besides Wikimedia Commons, when it has too few pictures for a segment: NASA's image library, The Met,
+# Art Institute of Chicago, Cleveland Museum of Art, Openverse, Wellcome Collection and Library of Congress
+# (no keys needed), plus Europeana and the Smithsonian with their free keys (EUROPEANA_API_KEY, SMITHSONIAN_API_KEY).
+EXTRA_PICTURE_SOURCES = True
+EXTRA_PICTURE_MINUTES = 15   # at most this long spent on those extra searches per video
+# Segments still short of pictures get stand-ins: real pictures of the same kind of thing (any spiral galaxy),
+# captioned "an example of a spiral galaxy".
+STAND_IN_PICTURES = True

@@ -199,6 +199,8 @@ Use ONLY facts the SOURCES support.
 Return JSON: {{"title": "short segment title, max 40 characters",
 "beats": [{{"text": "one paragraph"}}],
 "image_queries": ["6 short Wikimedia Commons search phrases for {config.P['image_hint']} that fit this segment"],
+"generic_images": ["3-4 ordinary KINDS of thing this segment shows, 1-3 words each, for when no picture of the actual object exists (e.g. 'spiral galaxy', 'red dwarf star', 'radio telescope', 'lunar crater'). Never a named object"],
+"generic_era": null,  (or [from, to] years, ONLY when the segment is about history, e.g. [1780, 1830] for William Herschel's telescopes)
 "claims": [{{"claim": "...", "sources": [1, 3], "status": "confirmed|attributed|disputed", "note": "..."}}]}}
 """, temperature=0.7)
     llm.need(draft, "beats")
@@ -232,6 +234,8 @@ Return JSON: {{"verdict": "pass", "fail_reasons": [], "fixes_made": ["..."], "be
             beats = [{"text": b["text"].strip()} for b in check["beats"] if b.get("text", "").strip()]
             return {"title": (draft.get("title") or seg["wiki"])[:60], "beats": beats,
                     "image_queries": draft.get("image_queries") or [seg["wiki"]],
+                    "generic_images": draft.get("generic_images") or [],
+                    "generic_era": draft.get("generic_era"),
                     "claims": check.get("claims") or current["claims"], "fixes": fixes}, None
         why = check.get("fail_reasons") or check.get("fixes_made") or why
         if not check.get("beats"):

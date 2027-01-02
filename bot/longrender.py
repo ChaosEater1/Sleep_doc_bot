@@ -10,12 +10,13 @@ import os
 import random
 import re
 import subprocess
+import time
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import config
-from . import ambience, images, render, wiki
+from . import ambience, images, picsources, render, wiki
 from .http import download
 
 W, H = 1920, 1080
@@ -70,6 +71,8 @@ def _real(x):
 
 def _clean_name(x):
     name = (x.get("name") or "").strip()
+    if not name and x.get("source"):  # museum/archive results: "The Met: Title (Print) #123" -> "Title"
+        name = re.sub(r"\s*(\([^)]*\))?\s*#\S*$", "", re.sub(r"^[^:]{2,40}:\s*", "", x["file"]))
     if not name or len(name) > 70 or re.search(r"\.(jpe?g|png|tiff?)$|^(pia|potw|heic|eso|opo|stsci)[\d_-]", name, re.I):
         name = re.sub(r"^File:", "", x["file"])
         name = os.path.splitext(name)[0]
@@ -184,6 +187,97 @@ def blend(img, star, k, out):
     return out
 
 
+# ---------------------------------------------------------------- more sources and stand-ins
+# Wikimedia Commons first. If it has too few pictures for a segment, NASA's image library, museums and archives
+# are searched too (picsources.py; a result must match its search). If the segment is still short, it gets
+# stand-ins: real pictures of the same KIND of thing (any spiral galaxy for a segment about one with no good
+# picture), captioned "an example of a spiral galaxy" so nobody takes it for the object itself.
+STOP = set("""a an and the of in on at to for from with by or as is are was were this that its into over under
+about near between view image images picture photo photograph photos nasa esa eso""".split())
+GENERIC = set("""space star stars sky night galaxy galaxies planet planets moon moons sun solar light dark deep
+cosmic universe cloud clouds dust gas field region surface image telescope old ancient historic history century
+great large small big new first red blue white black""".split())
+_budget = {}
+
+
+def _norm(t):
+    return " " + re.sub(r"[^a-z0-9]+", " ", str(t).lower()) + " "
+
+
+def _words(q):
+    return [w for w in _norm(q).split() if w not in STOP and len(w) > 1]
+
+
+def _stem_hit(w, text):
+    w = w[:-1] if len(w) > 4 and w.endswith("s") else w
+    forms = [w, w + "s", w + "es"] + ([w[:-1] + "ies"] if w.endswith("y") else [])
+    return any(f" {f} " in text for f in forms)
+
+
+def matches(x, q):
+    """A picture from a museum/archive search counts only if it really matches the search: all its distinctive
+    words, or one distinctive word plus another word of the search ("crab nebula": both words)."""
+    text = _norm(_text(x))
+    words = _words(q)
+    special = [w for w in words if w not in GENERIC]  # names and catalogue numbers ("ngc", "1300")
+    if not special:
+        return bool(words) and all(_stem_hit(w, text) for w in words)
+    others = [w for w in words if w not in special]
+    return all(_stem_hit(w, text) for w in special) and (not others or any(_stem_hit(w, text) for w in others))
+
+
+def shows(x, thing):
+    """Stand-ins: EVERY word of the thing must be in the picture's details ("spiral galaxy", not "spiral staircase")."""
+    text = _norm(_text(x))
+    words = _words(thing)
+    return bool(words) and all(_stem_hit(w, text) for w in words)
+
+
+def _extra(q):
+    if not config.EXTRA_PICTURE_SOURCES:
+        return []
+    if "until" not in _budget:
+        _budget["until"] = time.time() + 60 * config.EXTRA_PICTURE_MINUTES
+        print(f"     extra picture sources: {', '.join(picsources.active()) or 'none'}")
+    if time.time() > _budget["until"]:
+        return []
+    return picsources.search(q, _budget["until"])
+
+
+def _article(thing):
+    return ("an " if thing[:1].lower() in "aeiou" else "a ") + thing
+
+
+def _stand_ins(seg, have, used_global, used_video):
+    """Stand-in pictures for a segment: the generic kinds of thing the writer named for it."""
+    era = seg["result"].get("generic_era")
+    try:
+        era = (int(era[0]), int(era[1])) if era else None
+    except (TypeError, ValueError, IndexError):
+        era = None
+    out = []
+    for thing in (seg["result"].get("generic_images") or [])[:4]:
+        thing = str(thing).strip()
+        if not thing:
+            continue
+        found = []
+        try:
+            found += wiki.commons_search(f"{thing} {config.P['image_suffix']}", limit=10)
+            found += wiki.commons_search(thing, limit=10)
+        except Exception as e:
+            print("  ! stand-in search failed:", thing, e)
+        if len([x for x in found if shows(x, thing)]) < 3:
+            found += _extra(thing)
+        for x in sorted(found, key=_score, reverse=True):
+            if x["file"] in have or x["file"] in used_global or x["file"] in used_video or not _real(x):
+                continue
+            if not shows(x, thing) or picsources.era_fit(x, era) is False:
+                continue
+            have.add(x["file"])
+            out.append(dict(x, illustrative=thing))
+    return out
+
+
 def segment_pictures(seg, n, workdir, tag, used_global, used_video, theme):
     """Up to n graded pictures for one segment, none used in any earlier video."""
     cands, seen = [], set()
@@ -204,9 +298,25 @@ def segment_pictures(seg, n, workdir, tag, used_global, used_video, theme):
                 cands.append(x)
     except Exception as e:
         print("  ! picture pool failed:", e)
-    cands = [x for x in cands if _real(x) and x["file"] not in used_global and x["file"] not in used_video]
+    fresh = lambda xs: [x for x in xs if _real(x) and x["file"] not in used_global and x["file"] not in used_video]
+    cands = fresh(cands)
+    # Too few on Commons? NASA, museums and archives too (each result must match its search).
+    if len(cands) < 2 * n:
+        queries = list(seg["result"].get("image_queries") or [])[:3] + [seg["wiki"]]
+        for q in dict.fromkeys(queries):
+            for x in _extra(q):
+                if x["file"] not in seen and matches(x, q):
+                    seen.add(x["file"])
+                    cands.append(x)
+        cands = fresh(cands)
     if SPACE:  # real images from space agencies and observatories first
         cands.sort(key=lambda x: -3 * bool(AGENCY.search(_text(x))) - bool(BOOST.search(_text(x))) + bool(ILLUSTRATION.search(_text(x))))
+    # Still short? Stand-ins: real pictures of the same kind of thing, captioned as examples.
+    if len(cands) < n + 3 and config.STAND_IN_PICTURES:
+        extra = _stand_ins(seg, seen, used_global, used_video)
+        if extra:
+            print(f"     segment '{seg['wiki']}': {len(extra)} stand-in pictures ({', '.join(dict.fromkeys(x['illustrative'] for x in extra))})")
+        cands += extra
     paths, credits = [], []
     for x in cands:
         if len(paths) >= n:
@@ -215,8 +325,14 @@ def segment_pictures(seg, n, workdir, tag, used_global, used_video, theme):
         raw = f"{workdir}/{tag}_{len(paths)}_raw{ext}"
         try:
             download(x["url"], raw)
-            Image.open(raw).verify()
+            with Image.open(raw) as im:
+                im.verify()
+            with Image.open(raw) as im:
+                if im.width < 450 or im.height < 350:
+                    raise ValueError(f"too small ({im.width}x{im.height})")
             x["caption"] = caption(x)
+            if x.get("illustrative"):
+                x["caption"] = f"{x['caption'][:60]} · an example of {_article(x['illustrative'])}".lstrip(" ·")
             paths.append(grade(raw, f"{workdir}/{tag}_{len(paths)}.jpg", x["caption"])[0])
             if len(paths) == 1:
                 os.replace(raw, f"{workdir}/{tag}_original{ext}")  # ungraded, for the thumbnail

@@ -442,8 +442,9 @@ def description(th, chapters, segs, release_url, ser, hum_credit):
     tail = [""]
     if hum_credit:
         tail += [hum_credit, ""]
-    tail += ["Pictures: NASA, ESA, ESO and other observatories and photographers via Wikimedia Commons, used under "
-             "their licences." + (f" Full picture credits: {release_url}" if release_url else ""), ""]
+    tail += ["Pictures: NASA, ESA, ESO and other observatories, museums, archives and photographers via Wikimedia "
+             "Commons, the NASA Image Library and open museum collections, used under their licences. Pictures "
+             "captioned \"an example of…\" show the same kind of thing, not the object itself." + (f" Full picture credits: {release_url}" if release_url else ""), ""]
     tail += [" ".join(config.P["hashtags"].split()[:4] +
                       ["#" + re.sub(r"[^A-Za-z0-9]", "", t) for t in (th.get("tags") or [])[:3]])]
     budget = 4900 - len("\n".join(head)) - len("\n".join(tail)) - 120
@@ -588,7 +589,8 @@ def main():
     with open(os.path.join(outdir, "ad_breaks.txt"), "w", encoding="utf-8") as f:
         f.write(f"Mid-roll ad positions for: {title}\n(each is the start of a 5-second quiet pause)\n\n{breaks}\n")
     with open(os.path.join(outdir, "credits.md"), "w", encoding="utf-8") as f:
-        f.write("# Credits\n\n## Pictures\n\nDocumentary pictures from Wikimedia Commons, used under their licences. "
+        f.write("# Credits\n\n## Pictures\n\nDocumentary pictures from Wikimedia Commons, the NASA Image Library and open "
+                "museum and archive collections, used under their licences. "
                 "Branding graphics and the simulated night sky are decorative, not observational images.\n\n")
         f.writelines(f"- {c.get('caption') or c['file'].replace('File:', '')}: {c.get('artist') or 'unknown'}, "
                      f"{c.get('license', '')} ({c.get('page') or c['url']})\n" for c in credits)

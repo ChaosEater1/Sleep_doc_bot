@@ -179,3 +179,18 @@ Studio → Customization → Branding.
 - `bot/ambience.py`: the space hum (and its checked sources)
 - `data/`: used themes, rejected themes, used pictures, saved progress, series progress, run log. The bot updates these itself; don't edit them by hand.
 
+
+## Where the pictures come from
+
+Each segment's pictures come from Wikimedia Commons first (NASA, ESA, ESO, Hubble and Webb pictures are there in bulk).
+If Commons has too few for a segment, the bot also searches, in this order for space: the **NASA Image Library**,
+the Smithsonian and Europeana (with their free keys), Openverse, then The Met, Art Institute of Chicago,
+Cleveland Museum of Art, Wellcome Collection and the Library of Congress. It only takes pictures that are free to
+reuse, and each result must match its search ("NGC 1300" never brings NGC 1365).
+
+If a segment is still short, it gets **stand-ins**: real pictures of the same kind of thing (any spiral galaxy, any
+radio telescope), captioned "… · an example of a spiral galaxy" so nobody takes them for the object itself.
+
+Optional free keys (Settings → Secrets and variables → Actions, in THIS repo):
+`EUROPEANA_API_KEY` (https://pro.europeana.eu/page/get-api) and `SMITHSONIAN_API_KEY` (https://api.data.gov/signup/).
+Settings: `config.py`, "More picture sources".
